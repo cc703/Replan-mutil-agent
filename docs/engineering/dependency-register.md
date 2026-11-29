@@ -90,3 +90,18 @@ Windows cp311 wheel SHA256 `781fb09d6c9f46015291f706bd7c7e0815db1bec6e92c7471634
 | [Vue](https://registry.npmjs.org/vue/3.5.30)、[Vue Router](https://registry.npmjs.org/vue-router/4.6.4)、[Element Plus](https://registry.npmjs.org/element-plus/2.13.5) | 3.5.30、4.6.4、2.13.5，MIT | 响应式界面、页面路由、表单和确认交互。 |
 | [vis-timeline](https://registry.npmjs.org/vis-timeline/8.5.0) 与 [Moment](https://registry.npmjs.org/moment/2.30.1) | 8.5.0，Apache-2.0 OR MIT；2.30.1，MIT | D3；[官方 Timeline API](https://visjs.github.io/vis-timeline/docs/timeline/) 的设备组、任务范围、背景窗口和时间显示。npm 锁定对等依赖。 |
 | [TypeScript](https://registry.npmjs.org/typescript/5.9.3)、[Vite](https://registry.npmjs.org/vite/7.3.1)、[Vitest](https://registry.npmjs.org/vitest/4.0.18)、[Playwright](https://registry.npmjs.org/@playwright/test/1.61.1) | 5.9.3 Apache-2.0；7.3.1、4.0.18 MIT；1.61.1 Apache-2.0 | Node 24 下类型检查、回环构建预览、组件证据与 Chromium 浏览器验收。测试辅助包与传递版本见 npm 锁和各交接。 |
+
+## P8 实验图表
+
+2026-11-28 核对固定发行版本、Python 3.11 要求、源码许可和实际锁定结果。Matplotlib 3.10.8 位于 `experiments` 依赖组，`dev` 包含该组。Windows CPython 3.11 实际执行 `uv sync --locked --group dev` 成功。用 Agg 在无 GUI 条件下绘制曲线，`Figure.savefig` 原生输出 PNG 和 SVG，已核对 PNG 签名及 SVG 根节点。选择现成绘图库以统一预览和论文矢量输出，统计使用现有 NumPy 与标准库。 [固定发行](https://pypi.org/project/matplotlib/3.10.8/) · [PSF-based 许可](https://matplotlib.org/3.10.8/project/license.html) · [savefig 文档](https://matplotlib.org/3.10.8/api/_as_gen/matplotlib.figure.Figure.savefig.html)
+
+| 新锁定的传递依赖 | 版本 | 许可与来源 |
+| --- | --- | --- |
+| ContourPy | 1.3.3 | [BSD 3-Clause](https://pypi.org/project/contourpy/1.3.3/) |
+| Cycler | 0.12.1 | [BSD](https://pypi.org/project/cycler/0.12.1/) |
+| fonttools | 4.69.1 | [MIT](https://github.com/fonttools/fonttools/blob/4.69.1/LICENSE) |
+| kiwisolver | 1.5.1 | [BSD](https://pypi.org/project/kiwisolver/1.5.1/) |
+| Pillow | 13.0.0 | [MIT-CMU](https://pypi.org/project/pillow/13.0.0/) |
+| pyparsing | 3.3.3 | [MIT](https://pypi.org/project/pyparsing/3.3.3/) |
+
+本包通过锁文件获取依赖供实验，并记录实际图表版本。再分发 wheel 或字体前，须核对其中附带的第三方组件许可及 NOTICE。未做完整漏洞审计。

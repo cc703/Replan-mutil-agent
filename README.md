@@ -177,3 +177,19 @@ uv run --locked --python 3.11 python tools/p7_stack.py up
 设置 `$env:PYTHONPATH='src'` 后，运行 `uv run --locked --python 3.11 python tools/e2e_p7.py --db-mode compose` 验证 HTTP 与数据库闭环。使用本机数据库时提供 `PGHOST`、`PGPORT`、`PGUSER`、`PGPASSWORD`，必要时设 `P7_PSQL`，并用默认的 `--db-mode local`。非 `p7_demo` 库提供 `--database`。运行记录由 ArtifactStore 写入 `artifacts/runs/experiment/p7_local_demo/`。可在 `apps/frontend` 以 `npx playwright test` 对已启动的栈复验界面主线。
 
 默认 `P7_LLM=fake` 让可重复的模型响应经过真实 Pydantic、语义校验和 L1。对话可输入 `outage d1 2026-01-01T00:25:00Z 2026-01-01T00:40:00Z` 观察待确认卡片。真实模型质量、跨进程会话恢复和 D7 不在本地验收范围。资源和任务通过实例导入与只读视图提供，仿真页只提供手动事件入口。CSV、SSE、真实登录、运行中超时事件及完整容器化部署留待后续。
+
+### P8 实验框架
+
+从仓库根目录运行。小样本选用三个已验证能构造实验的 S 规模种子、单线程和离线方法，用于检查完整链路。中文图表使用已安装的字体，例如 Windows 的微软雅黑或 Linux 的 Noto Sans CJK SC。
+
+```powershell
+$env:PYTHONPATH = 'src'
+$env:MPLCONFIGDIR = Join-Path (Get-Location) 'artifacts/tmp/p8-matplotlib'
+uv run --locked --python 3.11 --group experiments python -m experiments.run --config experiments/configs/experiments/smoke-e1-e5.yaml
+```
+
+运行路径写在终端。该目录包含 manifest、逐案例输入、计划和独立校验、E3 回放日志、`raw/results.csv`、费用摘要、统计报告和原生 PNG/SVG。退出码 0 表示该配置已完成；验收所需案例缺失或方法未执行时返回 2，框架错误返回 1。无解、超时和校验失败会保留为测量结果。实验输入使用配置指定的权重小数位，保存生成前后可追溯的实例证据；E5 各粒度保留物理来源哈希和舍入后的时域。
+
+将配置替换为 `experiments/configs/experiments/research.yaml` 并加 `--plan-only` 可预览正式矩阵。启用 B1 须先获得支出授权，并在配置中给出模型的输入 token 上限、价格来源、费用和调用次数上限；凭证从环境读取。正式研究样本有别于工程小样本。当前校验语义下，带截止期的可行计划通常测得零延期。
+
+用 `uv run --locked --python 3.11 --group experiments python tools/make_report.py --run <运行目录>` 预览可发布的报告。通过审核后才执行实际发布，工具要求运行已完成、来源提交干净且与当前检出一致。

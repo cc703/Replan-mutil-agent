@@ -1,5 +1,7 @@
 # 跨会话恢复清单
 
+2026-11-29 P8 离线工程验收通过。入口、实际派发、中文图、运行及待办见 [P8 工作包](../work-packages/p8.md)，唯一独立审查见 [G3 记录](handoffs/p8-review.md)。正式研究、线上 B1、D7/E6 和论文结果发布尚未执行。远端同步以项目进度的 G5 回执为准。
+
 2026-11-24 P7 ACCEPTED。原 [Claude v001](prompts/p7-claude-plan.v001.md) 及 G1 用户裁决见 [P7 工作包](../work-packages/p7.md)，唯一独立 G3 ACCEPT。源码 `0776ef69391b9f4581bad2098b95a131043a20e5` 由 cc703/chm 普通同步并核验远端集成分支。root 最终统一检查 1125 passed、1 个既有 Windows skip、214 文件静态通过，真实 PostgreSQL、浏览器与 Spring 作业恢复证据齐全。`p7-accepted` 按 Git 实测定位完整验收回执；旧 P6 标签保留，main 仍 40cdafd。P8 尚未开始。
 
 P6 最终ACCEPTED：路由严格Pydantic补丁已过原G3，root44 Agent测试/全仓mypy199/变动静态通过；源码 `eefd1bbcddc367a6921ace3a83a9b8a595985f7e` 已cc703/chm普通同步并核远端一致，main仍40cdafd。原p6-accepted保留不改写，本验收回执同步后创建并核验p6-accepted-r1。见P6卡与审查末节；本轮不进入P7。

@@ -103,6 +103,41 @@ class DeepSeek:
                     output_tokens=output_tokens,
                 )
 
+    def generate_plan(
+        self, request: dict[str, object], *, timeout: float, max_tokens: int, thinking: bool
+    ) -> tuple[str, dict[str, object]]:
+        """One experiment request, without retries or response logging."""
+        body = {
+            "model": self.model,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "Return a JSON Plan satisfying the constraints. Respond only with JSON.",
+                },
+                {"role": "user", "content": json.dumps(request, ensure_ascii=False)},
+            ],
+            "thinking": {"type": "enabled" if thinking else "disabled"},
+            "max_tokens": max_tokens,
+        }
+        try:
+            raw = self._transport(
+                self.base + "/chat/completions",
+                self._headers,
+                json.dumps(body, ensure_ascii=False).encode("utf-8"),
+                min(timeout, self.timeout),
+            )
+            result = json.loads(raw)
+            content = result["choices"][0]["message"]["content"]
+            if not isinstance(content, str):
+                raise ValueError("invalid response")
+            usage = result.get("usage")
+            return content, {
+                "model": self.model,
+                "usage": usage if isinstance(usage, dict) else None,
+            }
+        except (URLError, OSError, ValueError, TypeError, KeyError, IndexError):
+            raise RuntimeError("DeepSeek experiment request failed") from None
+
     def extract(self, messages: list[dict[str, str]], schema: dict[str, Any]) -> dict[str, Any]:
         """Request one tool call; return its JSON arguments after bounded retries."""
         body = {

@@ -24,9 +24,9 @@ def main() -> int:
         ["tools/check_import_boundaries.py"],
         ["tools/verify_source.py"],
         ["-m", "pytest", "-q", "tests"],
-        ["-m", "ruff", "check", "tools", "tests", "src"],
-        ["-m", "ruff", "format", "--check", "tools", "tests", "src"],
-        ["-m", "mypy", "--explicit-package-bases", "tools", "tests", "src"],
+        ["-m", "ruff", "check", "tools", "tests", "src", "experiments"],
+        ["-m", "ruff", "format", "--check", "tools", "tests", "src", "experiments"],
+        ["-m", "mypy", "--explicit-package-bases", "tools", "tests", "src", "experiments"],
     ]
     failed = False
     for command in checks:

@@ -1,0 +1,32 @@
+schema_version: 1
+name: p8_e1_e5
+mode: smoke
+experiments: [e1, e2, e3, e4, e5]
+scales: [s]
+utilizations: [0.6]
+deadline_tightness: [0.0]
+severities: [light]
+seeds: [22, 23, 29]
+repeats: 1
+methods:
+  e1: [cp_sat, edd]
+  e2: [b2, b3, m]
+  e3: [b2, b3, m]
+  e4: [m, no_stability, no_expansion, no_impact, lexicographic]
+  e5: [m]
+solver:
+  total_budget_s: 3.0
+  num_workers: 1
+scenario:
+  duration_sigma: 0.0
+  duration_factor_min: 1.0
+  duration_factor_max: 1.0
+e5:
+  beta_alpha: [0.5, 2.0]
+  window_slots: [24, 72]
+  total_budget_s: [2.0, 4.0]
+  slot_minutes: [5, 10]
+online_enabled: false
+bootstrap_samples: 500
+statistics_seed: 0
+objective_weight_decimals: 3
