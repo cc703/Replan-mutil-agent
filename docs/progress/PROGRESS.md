@@ -1,5 +1,7 @@
 # 项目进度
 
+2026-11-30 E1/E2 研究校准试点通过独立审查。用户批准校准研究实例及停用窗口。原矩阵审计确认 565/810 个实例初排不可行，243/270 个大规模实例的单设备重度扰动不可达。受控三规模试点的实际负载均为 60%，9 个停用案例符合各档阈值，33 个方法计划通过独立校验，B2–M 配对 9/9。统一检查 1159 passed、1 Windows symlink skip，244 文件静态检查通过。正式矩阵和附加资源约束待验证。[校准工作包](../work-packages/p8-calibration.md)
+
 2026-11-29 P8 工程验收通过。独立 G3 ACCEPT，E1–E5 离线小样本 63 次尝试，56 次独立校验通过，8 组中文 PNG/SVG，E3 的 9 份日志可逐字节回放。正式研究矩阵、真实 DeepSeek、D7/E6 与经审核的论文结果发布尚未执行。G5 已核验，源码 `c009b70031e0a5051844874f95285dd06fee967b` 已同步到 GitHub 集成分支，干净工作树的验证运行是 `20261129-091259_c009b70_smoke`。 [P8 工作包](../work-packages/p8.md)
 
 2026-11-24 P7 ACCEPTED，G0–G5 PASS。源码 `0776ef69391b9f4581bad2098b95a131043a20e5` 由 cc703 普通推送至 `origin/codex/p0-governance` 并逐字核验（作者 chm），远端 main 保持 `40cdafd47c66d3dd075d16a81d004eee088b97ab`。唯一独立 G3 ACCEPT，root 统一检查 1125 passed、1 个既有 Windows symlink skip、214 文件静态通过，真实 PostgreSQL/Spring 验证及 13 项 Vue、1 项真实 Chromium 通过。最终 HTTP/数据库闭环、独立校验、并发组批和实际 Spring 重启均通过。`p7-accepted` 在同步本回执后创建。P8 待后续。[P7 工作包](../work-packages/p7.md)

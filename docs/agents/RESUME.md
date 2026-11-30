@@ -1,5 +1,7 @@
 # 跨会话恢复清单
 
+2026-11-30，用户已批准研究样本和停用窗口校准。三尺度受控试点完成，独立 G3 ACCEPT。继续时先读[校准工作包](../work-packages/p8-calibration.md)和[判定记录](../decisions/0008-e1-e2-calibration.md)，再为带人员与准备时长的较宽范围拟定校准方案。试点为固定种子 0、60% 实测负载、截止期紧度 0.25。
+
 2026-11-29 P8 离线工程验收通过。入口、实际派发、中文图、运行及待办见 [P8 工作包](../work-packages/p8.md)，唯一独立审查见 [G3 记录](handoffs/p8-review.md)。正式研究、线上 B1、D7/E6 和论文结果发布尚未执行。远端同步以项目进度的 G5 回执为准。
 
 2026-11-24 P7 ACCEPTED。原 [Claude v001](prompts/p7-claude-plan.v001.md) 及 G1 用户裁决见 [P7 工作包](../work-packages/p7.md)，唯一独立 G3 ACCEPT。源码 `0776ef69391b9f4581bad2098b95a131043a20e5` 由 cc703/chm 普通同步并核验远端集成分支。root 最终统一检查 1125 passed、1 个既有 Windows skip、214 文件静态通过，真实 PostgreSQL、浏览器与 Spring 作业恢复证据齐全。`p7-accepted` 按 Git 实测定位完整验收回执；旧 P6 标签保留，main 仍 40cdafd。P8 尚未开始。
