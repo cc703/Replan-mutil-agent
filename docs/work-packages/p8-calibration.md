@@ -33,3 +33,7 @@ Claude 原会话地址取自[原交接](../agents/handoffs/p1-c3-claude-return.m
 总设计师在 Python 3.11 下运行 `tools/check.py`。1159 项测试通过，1 项 Windows 符号链接测试跳过，244 个文件的 Ruff、格式和 mypy 检查通过。原文、布局与导入边界通过。
 
 已有方法脚本固定读取本轮构造证据。正式流程须接收显式构造运行路径，并在 manifest 记录输入关联及哈希。后续应逐步验证更多截止期紧度、80%/95% 负载、原人员与准备约束，先核定覆盖，再开启正式配对和 E4。
+
+## G5 同步回执
+
+2026-11-30，校准决定和试点验收文档由 chm 提交 `457607c9cbfc6772d9e008221ebc239ee5bdd6f3`，经 cc703 普通推送到 `origin/codex/p0-governance`，`git ls-remote` 核验一致。构造、方法运行与中文覆盖图按 ArtifactStore 清单保存在本地。
