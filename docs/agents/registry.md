@@ -1,5 +1,7 @@
 # 角色索引
 
+P8 校准扩展首包由原会话 Claude Sonnet 5.5 Medium 第 108 条规划。`/root/cal_ext_replay` 实施历史重放，`/root/cal_ext_resources` 实施资源证书，唯一独立 `/root/cal_ext_review` 定向复验 ACCEPT。三个专项实际为 `gpt-6.1-terra/high/fork_turns=none`。[校准扩展工作包](../work-packages/p8-calibration-ext.md)
+
 E1/E2 校准试点，Claude 加载超时后由 `/root/calibration_planner`（gpt-6-astra/high/fork none）提供方案，`/root/calibration_implementation` 与独立 `/root/calibration_review`（gpt-6.1-terra/high/fork none）分别完成原型与 G3 ACCEPT。[校准工作包](../work-packages/p8-calibration.md)
 
 P8：Claude 浏览器控制不可用时由 `/root/p8_temp`（gpt-6-astra/high/fork none）给出 v001。两位专项先执行只读预检，随后 `/root/p8_runner`、`/root/p8_analysis`、`/root/p8_online_report` 以 gpt-6.1-terra/high/fork none 分责实施。root 独占实验编排、滚动仿真、时间槽转换、依赖、集成和同步。唯一独立 `/root/p8_review` 以相同配置完成 G3 ACCEPT。派发正文、写入移交及验收见 [P8 工作包](../work-packages/p8.md)。
