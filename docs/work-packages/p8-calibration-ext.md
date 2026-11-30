@@ -49,3 +49,9 @@ $env:PYTHONPATH='src;.'
 ## 后续验证边界
 
 本包的 G4 为 N/A，因为实现只复核已批准的试点、为原始输入增加数学证书。后续从 60% 处理利用率开始，依次验证设备准备时长、日历、人员技能与可用性，每步保留参考可行证据和失败归因。资源约束覆盖后再验证 80% 和 95% 等组合。涉及正式配对的纳入规则、评估所用负载定义和新截止期公式，进入相应工作包时分别裁决。
+
+## G5 同步回执
+
+2026-11-30，提交 `05bc50659cd35bd3b00cac4d6ed8bcede9e61fcf` 由 chm 创建，经 cc703 普通推送到 `origin/codex/p0-governance`。`git ls-remote` 核验集成分支一致，远端 main 为 `40cdafd47c66d3dd075d16a81d004eee088b97ab`。本首包 ACCEPTED。
+
+在上述干净提交上复验得到 `e1-e2-calibration-audit/20261130-074144_05bc506_replay` 和 `p8_calibration_resource_probe/20261130-074144_05bc506_offline`。两份 manifest 均记录上述提交且 `git.dirty=false`，汇总重现历史三规模、9 个事件、33 条记录和 9 组配对，以及原 810 个样本的 595 个不可行证据和 66 份有效计划交叉检查。运行产物留在本地 ArtifactStore。
