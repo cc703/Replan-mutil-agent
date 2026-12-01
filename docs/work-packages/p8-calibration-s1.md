@@ -1,6 +1,6 @@
 # P8 80% 与 95% 负载的覆盖诊断
 
-基线 `40b7f50` · 2026-12-01 · 工程验收通过，G5 待同步
+基线 `40b7f50` · 2026-12-01 · ACCEPTED，G5 已核验
 
 ## 目标与来源
 
@@ -59,4 +59,4 @@ $runs='artifacts/runs/experiment'
 
 2026-12-01，chm 提交工程变更 `b56f2a026c031cfd7263b7563419e5ae796f555c`。从该干净提交离线复验，产物为 `p8-calibration-s1-audit/20261201-070619_b56f2a0_replay`，重现 18 格、54 行与 28 个通过校验的恢复见证。实测与审计产物留在 ArtifactStore。
 
-GitHub HTTPS 推送遇到连接重置，其他经 HTTPS 验证的路由也未能完成连接。GitHub 只读 API 核验集成分支仍指向 `40b7f50011f49517bafab21492d2beca6f5a408e`。本轮提交待 Git 线路恢复后普通同步并核验远端 SHA。
+GitHub 直连推送遇到连接重置。使用现有系统 HTTPS 代理后，cc703 普通推送工程提交及状态记录 `e2e7ad99e4d9e832e0a70e05a6fbdae9c9991326` 至 `origin/codex/p0-governance`。`git ls-remote` 核验一致，远端 main 为 `40cdafd47c66d3dd075d16a81d004eee088b97ab`。
