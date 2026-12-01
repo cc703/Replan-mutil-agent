@@ -1,6 +1,6 @@
 # P8 校准的 60% 资源梯度
 
-2026-12-01 · 基线 `4f3bacc` · 状态 IN-REVIEW，G5 待同步
+2026-12-01 · 基线 `4f3bacc` · 状态 ACCEPTED
 
 ## G0 目标与来源
 
@@ -63,3 +63,9 @@ $runs='artifacts/runs/experiment'
 ## G4 与下一阶段
 
 本包 G4 为 N/A。在用户已批准的试点构造规则内保留处理利用率和任务级截止公式。下一阶段先按同口径验证 80% 和 95% 的资源与停用恢复覆盖，再依据实测结果审查正式矩阵所需的研究裁决。
+
+## G5 同步回执
+
+2026-12-01，工程提交 `a591debb38e54bca93e2d3764c65349612c9df3e` 由 chm 创建，经 cc703 普通推送至 `origin/codex/p0-governance`。`git ls-remote` 核验集成分支一致，远端 main 为 `40cdafd47c66d3dd075d16a81d004eee088b97ab`。
+
+从该干净提交生成 `p8-calibration-s0-audit/20261201-020737_a591deb_replay`。运行清单记录以上 SHA、`git.dirty=false` 和三份实测运行的输入关系。`report.json` 重现 99 条方法记录、27/27 有效配对和四级事件覆盖，复验读取已存计划而未重新求解。实测和审计产物经 ArtifactStore 保存在本地。
