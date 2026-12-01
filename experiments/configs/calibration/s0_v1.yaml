@@ -1,0 +1,12 @@
+schema_version: 1
+scales: [S, M, L]
+seeds: [0, 1, 2]
+gradients: [R0, R1, R2, R3]
+target_processing: 0.60
+tolerance: 0.01
+tightness: 0.25
+offset_attempts: 16
+candidate_limit: 50000
+solver_seconds: 10
+workers: 8
+max_wall_minutes: 60

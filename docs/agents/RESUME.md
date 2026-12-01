@@ -1,5 +1,7 @@
 # 跨会话恢复清单
 
+2026-12-01，60% 资源梯度通过工程与受控覆盖的独立验收。真实运行和修复前后的基准溯源见 [S0 工作包](../work-packages/p8-calibration-s0.md)，独立复验见 [S0 审查](handoffs/p8-calibration-s0-review.md)。续作先依据现有 S0 数据向 Claude 交接，审查 80% 与 95% 负载下的覆盖验证。正式配对纳入、CP-SAT 见证工具、截止公式和负载定义以各自的用户裁决为准。同步以最新项目进度为准。
+
 2026-11-30，规划交回右侧 Claude，完整第 108 条回复和已审派发均已归档。E1/E2 校准扩展首包完成历史三尺度重放与资源诊断的独立复验。续作先读[校准扩展工作包](../work-packages/p8-calibration-ext.md)、[Claude 规划](prompts/p8-calibration-ext-claude.v001.md)及[独立审查](handoffs/p8-calibration-ext-review.md)，从 60% 处理利用率恢复准备时长、日历、人员技能与可用性。用各阶段独立可行见证和失败归因确认覆盖，再扩大负载和截止期紧度。正式纳入规则、负载定义与新截止公式按相应方案审查和裁决。
 
 2026-11-30，用户已批准研究样本和停用窗口校准。三尺度受控试点完成，独立 G3 ACCEPT。继续时先读[校准工作包](../work-packages/p8-calibration.md)和[判定记录](../decisions/0008-e1-e2-calibration.md)，再为带人员与准备时长的较宽范围拟定校准方案。试点为固定种子 0、60% 实测负载、截止期紧度 0.25。
