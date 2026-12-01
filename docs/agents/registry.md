@@ -1,5 +1,7 @@
 # 角色索引
 
+P8 S1 覆盖诊断由 Claude Sonnet 5.5 Medium 给出规划。`/root/s1_construct` 持有纯证书和构造，`/root/s1_run` 持有真实初排与覆盖，`/root/s1_audit` 持有归档审计，唯一独立 `/root/s1_review` G3 ACCEPT。实际专项为 `gpt-6.1-terra/high/fork_turns=none`。总设计师持有配置、来源接口、验收和 Git。[实际派发](prompts/p8-calibration-s1-dispatch.v001.md) · [工作包](../work-packages/p8-calibration-s1.md)
+
 P8 60% 资源梯度由 Claude 第 108 条提供上位方案，免费额度耗尽后由 `/root/s0_temp` 以 `gpt-6-astra/high/fork_turns=none` 补齐 S0。`/root/s0_construct` 负责构造，`/root/s0_certify` 负责真实初排和停用认证，`/root/s0_audit` 负责归档审计，`/root/s0_review` 独立 G3 ACCEPT。专项实际为 `gpt-6.1-terra/high/fork_turns=none`。总设计师负责共同配置、日历、方法运行、全仓检查和 Git。[实际派发](prompts/p8-calibration-s0-dispatch.v001.md) · [验收记录](../work-packages/p8-calibration-s0.md)
 
 P8 校准扩展首包由原会话 Claude Sonnet 5.5 Medium 第 108 条规划。`/root/cal_ext_replay` 实施历史重放，`/root/cal_ext_resources` 实施资源证书，唯一独立 `/root/cal_ext_review` 定向复验 ACCEPT。三个专项实际为 `gpt-6.1-terra/high/fork_turns=none`。[校准扩展工作包](../work-packages/p8-calibration-ext.md)

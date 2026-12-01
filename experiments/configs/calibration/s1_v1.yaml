@@ -1,0 +1,11 @@
+schema_version: 1
+scales: [S, M, L]
+seeds: [0, 1, 2]
+targets: [80, 95]
+tolerance_points: 1
+tightness: 0.25
+capacity_attempts: 6
+candidate_limit: 50000
+solver_seconds: 10
+workers: 8
+max_wall_minutes: 180
