@@ -127,24 +127,23 @@ def _bounded_weights(instance: Instance, decimals: int) -> Instance:
     return instance.model_copy(update={"tasks": tasks})
 
 
-def build_cases(config: ExperimentConfig) -> Iterator[Case]:
+def _build_templates(config: ExperimentConfig) -> Iterator[Case]:
     """Generate one physical instance per design cell and reuse it for all methods."""
-    for scale, util, tightness, seed, repeat in product(
+    for scale, util, tightness, seed in product(
         config.scales,
         config.utilizations,
         config.deadline_tightness,
         config.seeds,
-        range(config.repeats),
     ):
         original = generate_instance(scale.upper(), util, tightness, seed)
         instance = _bounded_weights(original, config.objective_weight_decimals)
-        params = config.solver.model_copy(update={"seed": (seed + repeat) % (2**31)})
+        params = config.solver.model_copy(update={"seed": seed % (2**31)})
         common = Case(
             case_id=f"{scale}-{util}-{tightness}-{seed}",
             experiment="e1",
             scale=scale,
             seed=seed,
-            repeat=repeat,
+            repeat=0,
             factor="method",
             factor_value="default",
             severity="none",
@@ -167,6 +166,7 @@ def build_cases(config: ExperimentConfig) -> Iterator[Case]:
         if not followup:
             continue
         base = _initial_plan(instance, params)
+        events_by_severity: dict[str, DeviceOutage | None] = {}
         for experiment, severity in product(followup, config.severities):
             case = common.model_copy(
                 update={
@@ -187,7 +187,11 @@ def build_cases(config: ExperimentConfig) -> Iterator[Case]:
                     }
                 )
             else:
-                event = select_outage(instance, base, severity, config.event_search_limit)
+                if severity not in events_by_severity:
+                    events_by_severity[severity] = select_outage(
+                        instance, base, severity, config.event_search_limit
+                    )
+                event = events_by_severity[severity]
                 if event is None:
                     yield from _failed_group(case, config, "no_single_event_in_severity_band")
                     continue
@@ -205,3 +209,11 @@ def build_cases(config: ExperimentConfig) -> Iterator[Case]:
                     yield from _sensitivity(case, event, config)
                 else:
                     yield _post(case, event)
+
+
+def build_cases(config: ExperimentConfig) -> Iterator[Case]:
+    """Freeze each input before expanding independent execution attempts."""
+    from .repeats import expand_repeats
+
+    for template in _build_templates(config):
+        yield from expand_repeats(template, config.repeats)

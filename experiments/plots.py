@@ -123,7 +123,7 @@ def _panel(
         drawn += 1
         for x, y, n in points:
             axis.annotate(
-                f"{y:.2f}（{n} 个）",
+                f"{y:.2f}（{n} 次运行）",
                 (x, y),
                 xytext=(0, 7),
                 textcoords="offset points",

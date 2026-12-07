@@ -99,6 +99,13 @@ def render(rows: Sequence[ResultRow], run: Run, config: ExperimentConfig) -> lis
     outputs = []
     for experiment in config.experiments:
         group = groups[experiment]
+        from .repeat_reporting import summarize
+
+        within, between = summarize(group, config.repeats)
+        for name, data in (("repeat-summary", within), ("between-input-summary", between)):
+            output = f"reports/{experiment}-{name}.json"
+            run.write_json(output, data)
+            outputs.append(output)
         coverage = {}
         for method in sorted({r.method for r in group}):
             subset = [r for r in group if r.method == method]
@@ -122,6 +129,7 @@ def render(rows: Sequence[ResultRow], run: Run, config: ExperimentConfig) -> lis
             path,
             {
                 "coverage": coverage,
+                "repeat_coverage": repeat_coverage(group, config.repeats),
                 "rolling_evidence": [
                     {
                         "case_id": r.case_id,
@@ -135,9 +143,11 @@ def render(rows: Sequence[ResultRow], run: Run, config: ExperimentConfig) -> lis
                 ]
                 if experiment == "e3"
                 else [],
-                "comparisons": comparisons(group, config.bootstrap_samples, config.statistics_seed),
+                "comparisons": comparisons(
+                    group, config.bootstrap_samples, config.statistics_seed, config.repeats
+                ),
                 "parameter_comparisons": parameter_comparisons(
-                    group, config.bootstrap_samples, config.statistics_seed
+                    group, config.bootstrap_samples, config.statistics_seed, config.repeats
                 )
                 if experiment == "e5"
                 else [],
@@ -168,7 +178,45 @@ def render(rows: Sequence[ResultRow], run: Run, config: ExperimentConfig) -> lis
     return outputs
 
 
-def comparisons(rows: list[ResultRow], samples: int, seed: int) -> list[dict[str, object]]:
+def repeat_coverage(rows: Sequence[ResultRow], expected: int) -> dict[str, Any]:
+    """Count distinct inputs and row-complete and valid-complete inputs per method."""
+    groups: dict[tuple[Any, ...], list[ResultRow]] = defaultdict(list)
+    for row in rows:
+        meta = json.loads(row.extra_json).get("case_metadata", {})
+        identity = (
+            row.scale,
+            row.factor,
+            row.factor_value,
+            row.severity,
+            row.slot_minutes,
+            meta.get("utilization"),
+            meta.get("deadline_tightness"),
+            row.case_id,
+            row.seed,
+        )
+        groups[(*identity, row.method)].append(row)
+    by_method: dict[str, dict[str, int]] = {}
+    required = set(range(expected))
+    for key, subset in groups.items():
+        method = key[-1]
+        counts = by_method.setdefault(
+            method, {"row_complete_inputs": 0, "valid_complete_inputs": 0}
+        )
+        complete = len(subset) == expected and {r.repeat for r in subset} == required
+        if complete:
+            counts["row_complete_inputs"] += 1
+            if all(r.valid is True and r.source != "stub" for r in subset):
+                counts["valid_complete_inputs"] += 1
+    return {
+        "independent_inputs": len({key[:-1] for key in groups}),
+        "attempt_rows": len(rows),
+        "by_method": by_method,
+    }
+
+
+def comparisons(
+    rows: list[ResultRow], samples: int, seed: int, expected: int | None = None
+) -> list[dict[str, object]]:
     """Compare methods within conditions, averaging repeats before pairing."""
     from itertools import combinations
     from experiments.stats import bootstrap_ci, holm, wilcoxon
@@ -230,6 +278,9 @@ def comparisons(rows: list[ResultRow], samples: int, seed: int) -> list[dict[str
                         "metric": metric,
                         "methods": [left, right],
                         "pairs": len(differences),
+                        "paired_repeats_by_input": _pair_coverage(
+                            subset, left, right, metric, per_case, expected
+                        ),
                         "test": test,
                         "ci_mean_difference": bootstrap_ci(differences, samples, seed),
                         "interpretation": "exploratory"
@@ -246,6 +297,48 @@ def comparisons(rows: list[ResultRow], samples: int, seed: int) -> list[dict[str
     return result
 
 
+def _pair_coverage(
+    rows: list[ResultRow],
+    left: str,
+    right: str,
+    metric: str,
+    paired: dict[tuple[str, int], list[float]],
+    expected: int | None,
+) -> list[dict[str, Any]]:
+    """Explain every unpaired attempt, including inputs with no usable pairs."""
+    relevant = [r for r in rows if r.method in {left, right}]
+    inputs = sorted({(r.case_id, r.seed) for r in relevant})
+    result = []
+    for key in inputs:
+        part = [r for r in relevant if (r.case_id, r.seed) == key]
+        ids = range(expected) if expected is not None else sorted({r.repeat for r in part})
+        exclusions = []
+        for repeat in ids:
+            a = next((r for r in part if r.method == left and r.repeat == repeat), None)
+            b = next((r for r in part if r.method == right and r.repeat == repeat), None)
+            reason = None
+            if a is None or b is None:
+                reason = "missing_row"
+            elif any(
+                r.valid is not True or r.source == "stub" or getattr(r, metric) is None
+                for r in (a, b)
+            ):
+                reason = f"ineligible: {a.status}/{a.reason}; {b.status}/{b.reason}"
+            elif a.input_sha256 != b.input_sha256 or a.event_sha256 != b.event_sha256:
+                reason = "hash_mismatch"
+            if reason:
+                exclusions.append({"repeat": repeat, "reason": reason})
+        result.append(
+            {
+                "case_id": key[0],
+                "seed": key[1],
+                "paired_repeats": len(paired.get(key, [])),
+                "exclusions": exclusions,
+            }
+        )
+    return result
+
+
 def rolling_evidence(row: ResultRow) -> dict[str, Any] | None:
     """Preserve simulation totals and calculate utilization from resource slots."""
     metrics = json.loads(row.extra_json).get("rolling_metrics")
@@ -257,7 +350,9 @@ def rolling_evidence(row: ResultRow) -> dict[str, Any] | None:
     return {**metrics, "utilization": sum(busy.values()) / denominator if denominator else None}
 
 
-def parameter_comparisons(rows: list[ResultRow], samples: int, seed: int) -> list[dict[str, Any]]:
+def parameter_comparisons(
+    rows: list[ResultRow], samples: int, seed: int, expected: int | None = None
+) -> list[dict[str, Any]]:
     """Compare E5 levels on the same physical cases, collapsing paired repeats."""
     from itertools import combinations
     from experiments.stats import bootstrap_ci, holm, wilcoxon
@@ -308,6 +403,9 @@ def parameter_comparisons(rows: list[ResultRow], samples: int, seed: int) -> lis
                         "metric": metric,
                         "levels": [left, right],
                         "pairs": len(differences),
+                        "paired_repeats_by_input": _parameter_coverage(
+                            subset, left, right, metric, per_case, expected
+                        ),
                         "test": wilcoxon(differences)
                         if differences
                         else {"n": 0, "p": None, "rank_biserial": None, "method": "insufficient"},
@@ -329,3 +427,44 @@ def parameter_comparisons(rows: list[ResultRow], samples: int, seed: int) -> lis
                 item["holm_p"] = p
             output.extend(family)
     return output
+
+
+def _parameter_coverage(
+    rows: list[ResultRow],
+    left: str,
+    right: str,
+    metric: str,
+    paired: dict[tuple[str, int, str], list[float]],
+    expected: int | None,
+) -> list[dict[str, Any]]:
+    """Record each level pairing and the reason a repeat was excluded."""
+    relevant = [r for r in rows if r.factor_value in {left, right}]
+    inputs = sorted({(r.case_id, r.seed) for r in relevant})
+    result = []
+    for case_id, seed in inputs:
+        part = [r for r in relevant if r.case_id == case_id and r.seed == seed]
+        ids = range(expected) if expected is not None else sorted({r.repeat for r in part})
+        exclusions = []
+        for repeat in ids:
+            a = next((r for r in part if r.factor_value == left and r.repeat == repeat), None)
+            b = next((r for r in part if r.factor_value == right and r.repeat == repeat), None)
+            reason = None
+            if a is None or b is None:
+                reason = "missing_row"
+            elif any(
+                r.valid is not True or r.source == "stub" or getattr(r, metric) is None
+                for r in (a, b)
+            ):
+                reason = f"ineligible: {a.status}/{a.reason}; {b.status}/{b.reason}"
+            else:
+                ah = json.loads(a.extra_json).get("case_metadata", {}).get("physical_sha256")
+                bh = json.loads(b.extra_json).get("case_metadata", {}).get("physical_sha256")
+                if not isinstance(ah, str) or ah != bh:
+                    reason = "physical_hash_mismatch_or_missing"
+            if reason:
+                exclusions.append({"repeat": repeat, "reason": reason})
+        count = sum(len(v) for k, v in paired.items() if k[:2] == (case_id, seed))
+        result.append(
+            {"case_id": case_id, "seed": seed, "paired_repeats": count, "exclusions": exclusions}
+        )
+    return result

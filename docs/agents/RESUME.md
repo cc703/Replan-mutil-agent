@@ -1,5 +1,7 @@
 # 跨会话恢复清单
 
+2026-12-07 用户决定暂缓真人标注，先完成离线调度实验。D7/E6 正式评测等待人工标准答案。S2 远端工程提交 3c04da0 已核验；后续工作见[重复实验](../work-packages/p8-formal-repeats.md)与[校准输入方法对照](../work-packages/p8-calibration-methods.md)。
+
 2026-12-07 S2 已验收，使用[归档与恢复入口](../work-packages/p8-calibration-s2.md)。后续为三次重复和已认证输入的方法对照。
 
 2026-12-03 S2 规划与 G1 已完成，已派发实施。优先读取 [S2 工作包](../work-packages/p8-calibration-s2.md) 和 [正式口径裁决](../decisions/0008-e1-e2-calibration.md)。真实模型本轮暂缓。

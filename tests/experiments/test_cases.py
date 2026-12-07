@@ -52,4 +52,4 @@ def test_e5_grids_share_physical_source_and_use_distinct_inputs() -> None:
 def test_research_matrix_counts_without_solving() -> None:
     config = load_config(_CONFIGS / "research.yaml")
     assert len(config.seeds) == 30
-    assert matrix_size(config) == {"e1": 810, "e2": 2430, "e3": 2430, "e4": 2430, "e5": 29160}
+    assert matrix_size(config) == {"e1": 2430, "e2": 7290, "e3": 7290, "e4": 7290, "e5": 87480}
