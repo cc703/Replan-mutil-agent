@@ -11,3 +11,5 @@
 G2 与独立 G3 全链重放均通过。独立审查复算了 990 条条件、方法对和指标分母，抽验了两组图表数值，并实测拒绝来源篡改、丢行和见证注入。预算与失败探针使用隔离临时输入。统一检查 1311 项通过，既有 Windows 符号链接用例跳过，314 个文件通过静态与格式检查。[实施交接](../agents/handoffs/p8-calibration-methods-implementation.md) · [独立审查](../agents/handoffs/p8-calibration-methods-review.md)
 
 全部方法均有效的结论只适用于本批经过恢复见证筛选的固定小样本。正式矩阵仍需扩展输入、冻结全部坐标，并对每输入运行三次。
+
+G5 已核验。作者 chm 的工程提交 `97ec366fb5f0ee893744f466b3e07ad975791b7f` 由 cc703 普通推送至 `origin/codex/p0-governance`，远端 SHA 逐字一致。远端 main 为 `40cdafd47c66d3dd075d16a81d004eee088b97ab`。
