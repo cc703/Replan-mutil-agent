@@ -1,0 +1,10 @@
+loads: [60, 80]
+tightness: [50, 75]
+scales: [S, M, L]
+seeds: [0, 1, 2]
+slack_span: 3
+tolerance_points: 1
+initial_seconds: 10
+workers: 8
+candidate_limit: 50000
+max_wall_minutes: 180

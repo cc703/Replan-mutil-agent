@@ -1,5 +1,9 @@
 # 跨会话恢复清单
 
+2026-12-07 S2 已验收，使用[归档与恢复入口](../work-packages/p8-calibration-s2.md)。后续为三次重复和已认证输入的方法对照。
+
+2026-12-03 S2 规划与 G1 已完成，已派发实施。优先读取 [S2 工作包](../work-packages/p8-calibration-s2.md) 和 [正式口径裁决](../decisions/0008-e1-e2-calibration.md)。真实模型本轮暂缓。
+
 2026-12-01，80% 与 95% 处理利用率的 S1 覆盖诊断获独立验收。先读 [S1 工作包](../work-packages/p8-calibration-s1.md)、[Claude 规划](prompts/p8-calibration-s1-claude.v001.md) 与 [独立审查](handoffs/p8-calibration-s1-review.md)。95% 的五个初排容量证书和九个重度条件性证书已保存，正式矩阵纳入待裁决。下一工作包从已具备覆盖的 60% 与 80% 验证截止紧度，按该包 G1 与适用裁决推进。同步以当前项目进度为准。
 
 2026-12-01，60% 资源梯度通过工程与受控覆盖的独立验收。真实运行和修复前后的基准溯源见 [S0 工作包](../work-packages/p8-calibration-s0.md)，独立复验见 [S0 审查](handoffs/p8-calibration-s0-review.md)。续作先依据现有 S0 数据向 Claude 交接，审查 80% 与 95% 负载下的覆盖验证。正式配对纳入、CP-SAT 见证工具、截止公式和负载定义以各自的用户裁决为准。同步以最新项目进度为准。
