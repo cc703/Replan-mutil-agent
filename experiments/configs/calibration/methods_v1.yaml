@@ -1,0 +1,10 @@
+mode: smoke
+scales: [S, M, L]
+seeds: [0, 1, 2]
+repeats: 1
+methods:
+  e1: [cp_sat, edd]
+  e2: [b2, b3, m]
+solver_seconds: 10
+workers: 8
+max_wall_minutes: 180

@@ -1,5 +1,7 @@
 # 跨会话恢复清单
 
+2026-12-07 [S1/S2 方法小样本](../work-packages/p8-calibration-methods.md)已通过独立审查。续作从正式 E1/E2 输入扩展规划开始，沿用 ADR 0008，经认证后运行正式三次对照。已覆盖 63 个校准坐标，待扩展 747 个。
+
 2026-12-07 用户决定暂缓真人标注，先完成离线调度实验。D7/E6 正式评测等待人工标准答案。S2 远端工程提交 3c04da0 已核验；后续工作见[重复实验](../work-packages/p8-formal-repeats.md)与[校准输入方法对照](../work-packages/p8-calibration-methods.md)。
 
 2026-12-07 S2 已验收，使用[归档与恢复入口](../work-packages/p8-calibration-s2.md)。后续为三次重复和已认证输入的方法对照。

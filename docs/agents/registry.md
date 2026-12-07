@@ -1,5 +1,7 @@
 # 角色索引
 
+P8 校准方法包由 /root/methods_impl 实施输入冻结与审计，/root/methods_run_impl 实施执行与报告，/root/methods_review 独立 G3 ACCEPT。专项实际配置为 gpt-6.1-terra/high/fork_turns=none。[工作包](../work-packages/p8-calibration-methods.md)
+
 S2 实施补充由 /root/s2_audit_impl 负责归档重放。唯一独立审查 /root/s2_review 完成预算前缀修复复验并给出 ACCEPT，均以 gpt-6.1-terra/high/fork_turns=none 派发。[复审记录](handoffs/p8-calibration-s2-review.md)
 
 P8 S2 由临时规划 /root/s2_temp 使用 gpt-6-astra/high/fork_turns=none 提供 [v001](prompts/p8-calibration-s2-temp.v001.md)。实施专项 /root/s2_implementation 配置为 gpt-6.1-terra/high/fork_turns=none。[工作包](../work-packages/p8-calibration-s2.md)
