@@ -7,6 +7,7 @@ from scheduler_core.models import (
     DeviceOutage,
     Event,
     Instance,
+    Plan,
     Precedence,
     Task,
     TaskOverrun,
@@ -137,3 +138,19 @@ def rescale_window(window_slots: int, source_minutes: int, target_minutes: int) 
     if type(window_slots) is not int or window_slots < 0:
         raise ValueError("window_slots must be a nonnegative integer")
     return _Grid(source_minutes, target_minutes).lower(window_slots)
+
+
+def convert_baseline_plan(base: Plan, source_minutes: int, target_minutes: int) -> Plan:
+    """Map assignment boundaries exactly to another physical grid without mutation."""
+    grid = _Grid(source_minutes, target_minutes)
+    assignments = {}
+    for key, assignment in base.assignments.items():
+        if any(value * grid.source % grid.target for value in (assignment.start, assignment.end)):
+            raise ValueError("assignment boundary is not representable on target grid")
+        assignments[key] = assignment.model_copy(
+            update={
+                "start": assignment.start * grid.source // grid.target,
+                "end": assignment.end * grid.source // grid.target,
+            }
+        )
+    return base.model_copy(deep=True, update={"assignments": assignments})

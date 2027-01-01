@@ -7,6 +7,7 @@ from pydantic import Field, field_validator, model_validator
 from scheduler_core.models import ReplanParams
 from simulator.scenarios import Scenario
 from .contracts import Model
+from .feasible_contracts import BaselineSettings
 
 
 class OnlineConfig(Model):
@@ -47,6 +48,7 @@ class ExperimentConfig(Model):
     bootstrap_samples: int = Field(default=1000, gt=0)
     statistics_seed: int = 0
     e5: E5Config = Field(default_factory=E5Config)
+    baseline: BaselineSettings = Field(default_factory=BaselineSettings)
     scenario: Scenario = Field(default_factory=Scenario)
     online: OnlineConfig = Field(default_factory=OnlineConfig)
     event_search_limit: int = Field(default=100, gt=0)

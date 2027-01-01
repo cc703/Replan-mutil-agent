@@ -701,3 +701,171 @@ def test_public_replan_and_b3_reject_invalid_search_parameters(field: str, value
     ):
         with pytest.raises(ValueError, match=field):
             call()
+
+
+def test_completed_overrun_retains_impact_and_rejects_inconsistent_history() -> None:
+    from scheduler_core.models import TaskOverrun
+    from scheduler_core.replanning.events import prepare_raw
+    from scheduler_core.replanning.pool import _candidate_context
+    from scheduler_core.validation_context import (
+        ExecutionRecord,
+        FrozenEndChange,
+        NotStartedEvidence,
+    )
+
+    inst = Instance(
+        axis=TimeAxis(t0=datetime(2026, 1, 1, tzinfo=timezone.utc), horizon_slots=20),
+        now=5,
+        devices=[Device(id="d1", type="x"), Device(id="d2", type="x")],
+        tasks=[
+            Task(
+                id="a",
+                experiment_id="e",
+                type="x",
+                duration=3,
+                compatible_devices=["d1"],
+                status="DONE",
+            ),
+            Task(id="b", experiment_id="e", type="x", duration=2, compatible_devices=["d1"]),
+            Task(id="c", experiment_id="e", type="x", duration=2, compatible_devices=["d2"]),
+        ],
+        precedences=[Precedence(pred="a", succ="c")],
+    )
+    base = Plan(
+        id="p",
+        assignments={
+            "a": Assignment(task_id="a", device_id="d1", start=0, end=3),
+            "b": Assignment(task_id="b", device_id="d1", start=3, end=5),
+            "c": Assignment(task_id="c", device_id="d2", start=5, end=7),
+        },
+    )
+    record = ExecutionRecord(
+        task_id="a", status="DONE", device_id="d1", start=0, actual_end=5, event_id="done:a"
+    )
+    context = ValidationContext(
+        snapshot=ExecutionSnapshot(plan_id="p", as_of=5, base_as_of=0, records=[record]),
+        not_started=[
+            NotStartedEvidence(
+                task_id="b",
+                base_plan_id="p",
+                planned_device_id="d1",
+                planned_start=3,
+                planned_end=5,
+                planned_person_id=None,
+                blocked_at=3,
+                observed_at=5,
+                event_id="blocked:b",
+            )
+        ],
+    )
+    event = TaskOverrun(task_id="a", new_end=5)
+    before = inst.model_dump_json(), context.model_dump_json()
+    assert prepare_post(inst, base, [event], context) == inst
+    impact = analyze_impact(inst, base, [event], 2, context=context)
+    assert {"b", "c"} <= impact.affected
+    assert {"b", "c"} <= neighborhoods(inst, base, impact, 2)[0]
+    assert not _candidate_context(context, "candidate", base, inst, [event]).end_changes
+    with pytest.raises(ValueError, match="overrun"):
+        prepare_raw(inst, base, [event], context)
+    for end in (4, 6):
+        with pytest.raises(ValueError, match="overrun"):
+            prepare_post(inst, base, [TaskOverrun(task_id="a", new_end=end)], context)
+    for update in ({"device_id": "d2"}, {"start": 1}, {"person_id": "other"}):
+        bad = context.model_copy(deep=True)
+        assert bad.snapshot is not None
+        bad.snapshot.records[0] = record.model_copy(update=update)
+        with pytest.raises(ValueError, match="overrun"):
+            prepare_post(inst, base, [event], bad)
+    bad = context.model_copy(deep=True)
+    bad.end_changes.append(
+        FrozenEndChange(
+            task_id="a",
+            plan_id="other",
+            base_plan_id="p",
+            old_end=3,
+            new_end=5,
+            event_id="x",
+            acted_at=3,
+        )
+    )
+    with pytest.raises(ValueError, match="overrun"):
+        _candidate_context(bad, "candidate", base, inst, [event])
+    inconsistent_snapshots: list[dict[str, object]] = [
+        {"base_as_of": None},
+        {"records": []},
+        {"plan_id": "other"},
+        {"as_of": 4},
+        {"base_as_of": 5},
+    ]
+    for snapshot_update in inconsistent_snapshots:
+        bad = context.model_copy(deep=True)
+        assert bad.snapshot is not None
+        bad.snapshot = bad.snapshot.model_copy(update=snapshot_update)
+        with pytest.raises(ValueError):
+            prepare_post(inst, base, [event], bad)
+    no_assignment = base.model_copy(deep=True)
+    del no_assignment.assignments["a"]
+    with pytest.raises(ValueError, match="overrun"):
+        prepare_post(inst, no_assignment, [event], context)
+    for status in ("RUNNING", "INTERRUPTED", "CANCELLED"):
+        bad_inst = inst.model_copy(deep=True)
+        bad_inst.tasks[0].status = status
+        with pytest.raises(ValueError, match="overrun"):
+            prepare_post(bad_inst, base, [event], context)
+    adopted = base.model_copy(deep=True)
+    adopted.assignments["a"].end = 5
+    adopted_context = context.model_copy(deep=True)
+    assert adopted_context.snapshot is not None
+    adopted_context.snapshot.base_as_of = 5
+    assert prepare_post(inst, adopted, [event], adopted_context) == inst
+    # A mixed batch preserves both the historical reason and a live extension.
+    from experiments.rolling import _callback_context
+    from simulator.events import EventKind, SimEvent
+    from simulator.log import content_hash
+
+    mixed_inst = inst.model_copy(deep=True)
+    mixed_inst.tasks.append(
+        Task(
+            id="x",
+            experiment_id="e",
+            type="x",
+            duration=3,
+            compatible_devices=["d2"],
+            status="RUNNING",
+        )
+    )
+    mixed_inst.devices.append(Device(id="d3", type="x"))
+    mixed_inst.blocked.append(BlockedWindow(device_id="d3", start=4, end=10, kind="FAULT"))
+    mixed_base = base.model_copy(deep=True)
+    mixed_base.assignments["x"] = Assignment(task_id="x", device_id="d2", start=3, end=6)
+    mixed_context = context.model_copy(deep=True)
+    assert mixed_context.snapshot is not None
+    mixed_context.snapshot.records.append(
+        ExecutionRecord(
+            task_id="x",
+            status="RUNNING",
+            device_id="d2",
+            start=3,
+            planned_end=6,
+            remaining_estimate=3,
+            event_id="live:x",
+        )
+    )
+    live = TaskOverrun(task_id="x", new_end=8)
+    outage = DeviceOutage(device_id="d3", start=4, end=10)
+    batch = [
+        SimEvent(time=3, kind=EventKind.TASK_OVERRUN, seq=1, task_id="a", payload=event),
+        SimEvent(time=4, kind=EventKind.TASK_OVERRUN, seq=2, task_id="x", payload=live),
+        SimEvent(time=4, kind=EventKind.DEVICE_FAULT, seq=3, device_id="d3", payload=outage),
+    ]
+    payloads = [item.payload for item in batch]
+    original_hash = content_hash(payloads)
+    assert prepare_post(mixed_inst, mixed_base, [event, live, outage], mixed_context) == mixed_inst
+    bound = _callback_context(mixed_context, mixed_base, batch, "b2", mixed_inst)
+    assert [change.task_id for change in bound.end_changes] == ["x"]
+    pool_bound = _candidate_context(
+        mixed_context, "candidate", mixed_base, mixed_inst, [event, live, outage]
+    )
+    assert [change.task_id for change in pool_bound.end_changes] == ["x"]
+    assert content_hash([item.payload for item in batch]) == original_hash
+    assert (inst.model_dump_json(), context.model_dump_json()) == before

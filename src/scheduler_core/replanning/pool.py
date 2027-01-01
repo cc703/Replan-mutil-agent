@@ -17,7 +17,7 @@ from scheduler_core.models import (
     UrgentInsert,
 )
 from scheduler_core.pareto import select_candidates
-from scheduler_core.replanning.events import prepare_post, prepare_raw
+from scheduler_core.replanning.events import is_completed_overrun, prepare_post, prepare_raw
 from scheduler_core.replanning.model import solve_neighborhood
 from scheduler_core.replanning.params import validate_params
 from scheduler_core.validate import validate
@@ -51,6 +51,11 @@ def _candidate_context(
     post: Instance,
     events: Sequence[EventType],
 ) -> ValidationContext:
+    completed = {
+        event.task_id
+        for event in events
+        if isinstance(event, TaskOverrun) and is_completed_overrun(post, base, event, context)
+    }
     ctx = context.model_copy(deep=True)
     ctx.deadline_authorizations = [
         a for a in ctx.deadline_authorizations if a.plan_id == candidate_id
@@ -58,7 +63,7 @@ def _candidate_context(
     ctx.end_changes = [c for c in ctx.end_changes if c.plan_id == candidate_id]
     assert ctx.snapshot is not None
     for event in events:
-        if not isinstance(event, TaskOverrun):
+        if not isinstance(event, TaskOverrun) or event.task_id in completed:
             continue
         record = next((r for r in ctx.snapshot.records if r.task_id == event.task_id), None)
         old = base.assignments.get(event.task_id)

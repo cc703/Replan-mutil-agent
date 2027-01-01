@@ -8,6 +8,51 @@ from scheduler_core.validation_context import ValidationContext
 EventType = DeviceOutage | TaskOverrun | UrgentInsert
 
 
+def is_completed_overrun(
+    inst: Instance, base: Plan, event: TaskOverrun, context: ValidationContext
+) -> bool:
+    """Validate a historical overrun covered by exact DONE execution facts."""
+    snap = context.snapshot
+    task = next((t for t in inst.tasks if t.id == event.task_id), None)
+    records = [] if snap is None else [r for r in snap.records if r.task_id == event.task_id]
+    if not (
+        (task is not None and task.status == "DONE") or any(r.status == "DONE" for r in records)
+    ):
+        return False
+    old = base.assignments.get(event.task_id)
+    if (
+        snap is None
+        or snap.plan_id != base.id
+        or snap.as_of != inst.now
+        or snap.base_as_of is None
+        or not 0 <= snap.base_as_of <= snap.as_of
+        or task is None
+        or task.status != "DONE"
+        or len(records) != 1
+        or old is None
+    ):
+        raise ValueError("inconsistent completed overrun evidence")
+    record = records[0]
+    if (
+        record.status != "DONE"
+        or old.task_id != event.task_id
+        or record.device_id != old.device_id
+        or record.person_id != old.person_id
+        or record.start != old.start
+        or not record.event_id
+        or record.actual_end is None
+        or not record.start < record.actual_end <= inst.now
+        or record.planned_end is not None
+        or record.remaining_estimate is not None
+        or record.actual_end != event.new_end
+        or old.end > record.actual_end
+        or (record.actual_end <= snap.base_as_of and old.end != record.actual_end)
+        or any(change.task_id == event.task_id for change in context.end_changes)
+    ):
+        raise ValueError("inconsistent completed overrun evidence")
+    return True
+
+
 def prepare_post(
     inst: Instance, base: Plan, events: Sequence[EventType], context: ValidationContext
 ) -> Instance:
@@ -41,6 +86,8 @@ def prepare_post(
             if any(edge not in inst.precedences for edge in event.precedences):
                 raise ValueError("urgent precedence is not applied")
         else:
+            if is_completed_overrun(inst, base, event, context):
+                continue
             record = next((r for r in snap.records if r.task_id == event.task_id), None)
             assignment = base.assignments.get(event.task_id)
             if record is None or record.status != "RUNNING" or assignment is None:

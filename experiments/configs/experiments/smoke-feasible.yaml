@@ -1,0 +1,32 @@
+schema_version: 1
+name: smoke_feasible
+mode: smoke
+experiments: [e2, e3, e4, e5]
+scales: [s, m, l]
+utilizations: [0.6, 0.95]
+deadline_tightness: [0.25, 0.75]
+severities: [light, medium, heavy]
+seeds: [0]
+repeats: 1
+methods:
+  e2: [b2, b3, m]
+  e3: [b2, b3, m]
+  e4: [m, no_stability, no_expansion, no_impact, lexicographic]
+  e5: [m]
+solver:
+  total_budget_s: 10.0
+  num_workers: 8
+e5:
+  beta_alpha: [0.5, 1.0, 2.0, 4.0]
+  window_slots: [24, 48, 96]
+  total_budget_s: [5.0, 10.0, 20.0]
+  slot_minutes: [5, 10]
+online_enabled: false
+online:
+  sample_seeds: [0]
+bootstrap_samples: 5000
+statistics_seed: 0
+objective_weight_decimals: 3
+
+baseline:
+  strategy: constructive_v1

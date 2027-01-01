@@ -124,6 +124,7 @@ def run_experiment(
             "schema": config.schema_version,
             "online_enabled": config.online_enabled,
             "costs_path": "raw/costs.json",
+            "baseline_catalog": config.baseline.catalog_path,
         },
     )
     outputs: list[str] = []
@@ -201,14 +202,25 @@ def main() -> int:
     parser.add_argument(
         "--plan-only", action="store_true", help="count the configured experimental cells"
     )
+    parser.add_argument("--baseline-catalog", type=Path)
     args = parser.parse_args()
     try:
         source = args.config.read_bytes()
         config = parse_config(source)
+        if args.baseline_catalog is not None:
+            config = config.model_copy(
+                update={
+                    "baseline": config.baseline.model_copy(
+                        update={"catalog_path": str(args.baseline_catalog.resolve())}
+                    )
+                }
+            )
         if args.plan_only:
             print(json.dumps({"mode": config.mode, "cases": matrix_size(config)}, sort_keys=True))
             return 0
         command = shlex.join(["python", "-m", "experiments.run", "--config", str(args.config)])
+        if args.baseline_catalog is not None:
+            command += " --baseline-catalog " + shlex.quote(str(args.baseline_catalog.resolve()))
         run = run_experiment(config, source, ArtifactStore(_REPO / "artifacts"), command=command)
         print(f"{run.manifest.status}: {run.dir}")
         return 0 if run.manifest.status == "completed" else 2

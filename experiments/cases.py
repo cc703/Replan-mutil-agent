@@ -2,7 +2,7 @@
 
 from collections.abc import Iterator
 from itertools import product
-from typing import NamedTuple
+from typing import Any, NamedTuple
 
 from scheduler_core.generate import generate_instance
 from scheduler_core.models import DeviceOutage, Instance, Plan, ReplanParams
@@ -14,7 +14,10 @@ from simulator.log import content_hash
 from .config import ExperimentConfig
 from .contracts import Case
 from .events import direct_affected, rolling_outages, select_outage
-from .slots import convert_event, convert_slots, rescale_window
+from .feasible_contracts import EventBundle
+from .slots import convert_baseline_plan, convert_event, convert_slots, rescale_window
+from .baseline_store import load_baseline
+from scheduler_core.validate import validate
 
 
 class _Variant(NamedTuple):
@@ -50,7 +53,10 @@ def _post(case: Case, event: DeviceOutage) -> Case:
 
 
 def _sensitivity(base_case: Case, event: DeviceOutage, config: ExperimentConfig) -> Iterator[Case]:
-    physical_hash = content_hash({"instance": base_case.instance, "event": event})
+    physical: dict[str, Any] = {"instance": base_case.instance, "event": event}
+    if config.baseline.strategy == "constructive_v1":
+        physical["assignments"] = base_case.base.assignments if base_case.base else None
+    physical_hash = content_hash(physical)
     source_minutes = base_case.instance.axis.slot_minutes
     source_horizon = base_case.instance.axis.horizon_slots * source_minutes
     for factor, value in variants(config):
@@ -77,10 +83,20 @@ def _sensitivity(base_case: Case, event: DeviceOutage, config: ExperimentConfig)
             elif (target := int(value)) != source_minutes:
                 metadata["effective_horizon_minutes"] = (source_horizon // target) * target
                 instance = convert_slots(case.instance, target)
+                if (
+                    config.baseline.strategy == "constructive_v1"
+                    and convert_slots(instance, source_minutes) != case.instance
+                ):
+                    raise ValueError("instance not exactly representable")
                 converted = convert_event(
                     event, source_minutes, target, target_horizon=instance.axis.horizon_slots
                 )
                 assert isinstance(converted, DeviceOutage)
+                if (
+                    config.baseline.strategy == "constructive_v1"
+                    and convert_event(converted, target, source_minutes) != event
+                ):
+                    raise ValueError("event not exactly representable")
                 selected_event = converted
                 params = params.model_copy(
                     update={
@@ -91,10 +107,22 @@ def _sensitivity(base_case: Case, event: DeviceOutage, config: ExperimentConfig)
                     update={
                         "instance": instance,
                         "slot_minutes": target,
-                        "base": _initial_plan(instance, base_case.params),
+                        "base": (
+                            convert_baseline_plan(case.base, source_minutes, target)
+                            if config.baseline.strategy == "constructive_v1"
+                            and case.base is not None
+                            else _initial_plan(instance, base_case.params)
+                        ),
                     }
                 )
             case = case.model_copy(update={"params": params, "metadata": metadata})
+            if (
+                config.baseline.strategy == "constructive_v1"
+                and case.base is not None
+                and not validate(case.instance, case.base).passed
+            ):
+                yield case.model_copy(update={"failure": "retimed_baseline_invalid"})
+                continue
             if case.base is None:
                 yield case.model_copy(update={"failure": "retimed_initial_plan_unavailable"})
             else:
@@ -165,7 +193,37 @@ def _build_templates(config: ExperimentConfig) -> Iterator[Case]:
         followup = [item for item in config.experiments if item != "e1"]
         if not followup:
             continue
-        base = _initial_plan(instance, params)
+        bundles: dict[str, EventBundle] = {}
+        if config.baseline.strategy == "constructive_v1":
+            if not config.baseline.catalog_path:
+                raise ValueError("constructive baseline requires a catalog path")
+            result, bundles = load_baseline(
+                config.baseline.catalog_path,
+                scale,
+                util,
+                tightness,
+                seed,
+                config.baseline,
+                config.objective_weight_decimals,
+                config.event_search_limit,
+            )
+            base = result.base
+            if result.instance is not None:
+                instance = result.instance
+            common = common.model_copy(
+                update={
+                    "instance": instance,
+                    "slot_minutes": instance.axis.slot_minutes,
+                    "metadata": {
+                        **common.metadata,
+                        "baseline_catalog": str(config.baseline.catalog_path),
+                        "baseline_metadata": result.metadata,
+                    },
+                }
+            )
+        else:
+            result = None
+            base = _initial_plan(instance, params)
         events_by_severity: dict[str, DeviceOutage | None] = {}
         for experiment, severity in product(followup, config.severities):
             case = common.model_copy(
@@ -176,10 +234,34 @@ def _build_templates(config: ExperimentConfig) -> Iterator[Case]:
                     "base": base,
                 }
             )
+            if bundles:
+                case = case.model_copy(
+                    update={
+                        "metadata": {
+                            **case.metadata,
+                            "event_bundle": bundles[severity].metadata,
+                            "physical_instance_sha256": content_hash(instance),
+                            "physical_base_sha256": content_hash(base.assignments)
+                            if base
+                            else None,
+                            "physical_event_sha256": content_hash(bundles[severity].anchor)
+                            if bundles[severity].anchor
+                            else None,
+                        }
+                    }
+                )
             if base is None:
-                yield from _failed_group(case, config, "initial_plan_unavailable")
+                yield from _failed_group(
+                    case,
+                    config,
+                    result.failure if result and result.failure else "initial_plan_unavailable",
+                )
             elif experiment == "e3":
-                sequence = rolling_outages(instance, base, severity)
+                sequence = (
+                    bundles[severity].sequence
+                    if bundles
+                    else rolling_outages(instance, base, severity)
+                )
                 yield case.model_copy(
                     update={
                         "events": sequence,
@@ -188,8 +270,10 @@ def _build_templates(config: ExperimentConfig) -> Iterator[Case]:
                 )
             else:
                 if severity not in events_by_severity:
-                    events_by_severity[severity] = select_outage(
-                        instance, base, severity, config.event_search_limit
+                    events_by_severity[severity] = (
+                        bundles[severity].anchor
+                        if bundles
+                        else select_outage(instance, base, severity, config.event_search_limit)
                     )
                 event = events_by_severity[severity]
                 if event is None:

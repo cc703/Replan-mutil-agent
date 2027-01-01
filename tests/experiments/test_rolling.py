@@ -139,3 +139,59 @@ def test_rejected_proposal_does_not_count_as_adoption() -> None:
     assert isinstance(metrics, dict)
     assert metrics["cumulative_moved"] == 0
     assert metrics["average_moved_per_adoption"] is None
+
+
+def test_rolling_retry_runs_real_b2_b3_and_m_after_done() -> None:
+    from datetime import datetime, timezone
+    from scheduler_core.axis import TimeAxis
+    from scheduler_core.models import Assignment, Device, Plan, Task, TaskOverrun
+    from experiments.methods import execute_method
+
+    case, config = _inputs()
+    inst = Instance(
+        axis=TimeAxis(t0=datetime(2026, 1, 1, tzinfo=timezone.utc), horizon_slots=12),
+        devices=[Device(id="d", type="x")],
+        tasks=[
+            Task(id="a", experiment_id="e", type="x", duration=3, compatible_devices=["d"]),
+            Task(id="b", experiment_id="e", type="x", duration=2, compatible_devices=["d"]),
+        ],
+    )
+    base = Plan(
+        id="p",
+        assignments={
+            "a": Assignment(task_id="a", device_id="d", start=0, end=3),
+            "b": Assignment(task_id="b", device_id="d", start=3, end=5),
+        },
+    )
+    case = case.model_copy(update={"instance": inst, "base": base, "events": []})
+    config = config.model_copy(
+        update={
+            "scenario": Scenario(
+                delta_slots=1,
+                cooldown_slots=1,
+                duration_sigma=0.0,
+                duration_factor_min=1.5,
+                duration_factor_max=1.5,
+            )
+        }
+    )
+    for method in ("b2", "b3", "m"):
+        calls = []
+
+        def execute(step: Case, selected: str, cfg: ExperimentConfig) -> MethodResult:
+            overrun = [e.model_dump_json() for e in step.events if isinstance(e, TaskOverrun)]
+            calls.append((step.instance.now, step.instance.tasks[0].status, overrun))
+            if step.instance.tasks[0].status != "DONE":
+                return MethodResult(status="no_plan", plan=None)
+            return execute_method(step, selected, cfg)
+
+        result = run_rolling(case, method, config, execute=execute)
+        assert [(t, status) for t, status, _ in calls[:2]] == [(4, "RUNNING"), (5, "DONE")]
+        assert calls[0][2] == calls[1][2] and len(calls[0][2]) == 1
+        assert result.extras["attempt_statuses"]
+        if method in ("b2", "m"):
+            assert result.status == "ok" and result.extras["validation_passed"] is True
+        else:
+            assert result.status == "no_plan"
+        log = result.extras["simulation_log"]
+        assert isinstance(log, str) and replay(log.encode()).log == log.encode()

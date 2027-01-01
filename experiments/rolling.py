@@ -7,6 +7,7 @@ from time import perf_counter
 from pydantic import JsonValue, TypeAdapter
 
 from scheduler_core.models import DeviceOutage, Event, Instance, Plan, TaskOverrun
+from scheduler_core.replanning.events import is_completed_overrun
 from scheduler_core.validation_context import FrozenEndChange, ValidationContext
 from simulator.engine import Simulator
 from simulator.events import SimEvent
@@ -38,24 +39,34 @@ def _event_schedule(case: Case) -> list[tuple[int, Event]]:
 
 
 def _callback_context(
-    context: ValidationContext, base: Plan, batch: Sequence[SimEvent], method: str
+    context: ValidationContext, base: Plan, batch: Sequence[SimEvent], method: str, inst: Instance
 ) -> ValidationContext:
     """Bind observed overruns to single-candidate methods.
 
     The candidate-pool method binds each generated candidate internally.
     Simulator's adoption gate independently rebuilds authoritative evidence.
     """
-    if method not in {"b2", "b3"}:
-        return context
-
     candidate_id = f"{base.id}.replan" if method == "b2" else f"{base.id}.b3"
     updated = context.model_copy(deep=True)
     for event in batch:
         payload = event.payload
         if not isinstance(payload, TaskOverrun):
             continue
+        if is_completed_overrun(inst, base, payload, context):
+            assert context.snapshot is not None
+            record = next(r for r in context.snapshot.records if r.task_id == payload.task_id)
+            if (
+                event.kind != "TASK_OVERRUN"
+                or event.task_id != payload.task_id
+                or not record.start <= event.time < payload.new_end
+            ):
+                raise ValueError("inconsistent completed overrun event")
+            continue
+        if method not in {"b2", "b3"}:
+            continue
         old = base.assignments.get(payload.task_id)
-        if old is None or payload.new_end <= old.end:
+        task = next((t for t in inst.tasks if t.id == payload.task_id), None)
+        if old is None or task is None or task.status != "RUNNING" or payload.new_end <= old.end:
             continue
         if any(change.task_id == payload.task_id for change in updated.end_changes):
             continue
@@ -121,7 +132,7 @@ def run_rolling(
         instance: Instance, base: Plan, batch: list[SimEvent], context: ValidationContext
     ) -> Plan | None:
         nonlocal solve_seconds
-        evidence = _callback_context(context, base, batch, method)
+        evidence = _callback_context(context, base, batch, method, instance)
         step = case.model_copy(
             deep=True,
             update={
