@@ -1,0 +1,11 @@
+family: controlled_overlay_v1
+solver_seconds: 10
+workers: 8
+offset_attempts: 16
+capacity_attempts: 6
+candidate_limit: 50000
+tolerance_points: 1
+max_wall_minutes: 180
+batch: C3
+scale: S
+first_seed: 27

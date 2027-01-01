@@ -1,0 +1,19 @@
+schema_version: 1
+scales:
+- M
+seeds:
+- 12
+- 13
+- 14
+repeats: 3
+solver_seconds: 10
+workers: 8
+max_wall_minutes: 180
+methods:
+  e1:
+  - cp_sat
+  - edd
+  e2:
+  - b2
+  - b3
+  - m

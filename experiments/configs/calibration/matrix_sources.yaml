@@ -1,0 +1,5 @@
+root: artifacts/tmp/clean-p8/artifacts
+s0_cases: artifacts/tmp/clean-p8/artifacts/runs/experiment/p8-calibration-s0/20261230-083401_07de9d5_build
+s0_certified: artifacts/tmp/clean-p8/artifacts/runs/experiment/p8-calibration-s0-certify/20261230-083407_07de9d5_certify
+s1: artifacts/tmp/clean-p8/artifacts/runs/experiment/p8-calibration-s1-coverage/20261230-083532_07de9d5_build
+s2: artifacts/tmp/clean-p8/artifacts/runs/experiment/p8-calibration-s2-coverage/20261230-083635_07de9d5_build
