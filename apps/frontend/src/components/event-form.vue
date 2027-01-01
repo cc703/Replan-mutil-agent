@@ -30,7 +30,7 @@ function preview() {
 }
 </script>
 <template>
-  <form @submit.prevent="preview">
+  <form class="event-form" @submit.prevent="preview">
     <div class="fields">
       <label>事件类型 <select v-model="type"><option value="DEVICE_OUTAGE">设备停机</option><option value="URGENT_INSERT">插入急件</option></select></label>
       <template v-if="type === 'DEVICE_OUTAGE'">

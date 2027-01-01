@@ -25,7 +25,7 @@ export interface Block extends Window {
   reason?: string
 }
 export interface Schedule {
-  devices: (string | { id: string; name?: string })[]
+  devices: (string | { id: string; name?: string; type?: string })[]
   assignments: Assignment[]
   blocked: Block[]
 }

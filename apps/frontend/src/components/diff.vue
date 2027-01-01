@@ -5,7 +5,7 @@ defineProps<{ changes: Change[] }>()
 </script>
 <template>
   <p v-if="!changes.length" class="muted">任务安排无变化。</p>
-  <div v-else class="table-scroll">
+  <div v-else class="table-scroll diff-table">
     <table>
       <thead><tr><th>任务</th><th>原设备 / 开始</th><th>新设备 / 开始</th><th>变化</th></tr></thead>
       <tbody><tr v-for="row in changes" :key="row.task_id">

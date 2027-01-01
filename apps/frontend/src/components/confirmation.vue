@@ -99,7 +99,7 @@ defineExpose({ start })
 </script>
 <template>
   <ElDialog v-model="visible" :title="level + ' 操作确认'" :close-on-click-modal="false"
-    :close-on-press-escape="!busy" :show-close="!busy" width="640px">
+    :close-on-press-escape="!busy" :show-close="!busy" width="640px" class="confirmation-dialog">
     <p v-if="operation"><strong>{{ labels[operation.action] }}</strong> · {{ operator }}</p>
     <p v-if="busy" role="status">正在处理…</p>
     <template v-if="confirmation">
@@ -113,7 +113,7 @@ defineExpose({ start })
           <pre v-if="planPreview.validation.violations?.length">{{ pretty(planPreview.validation.violations) }}</pre>
         </template>
         <p v-else class="notice">暂未取得独立校验结论，无法确认。</p>
-        <dl v-if="objectives.length" class="actions">
+        <dl v-if="objectives.length" class="confirmation-metrics">
           <div v-for="metric in objectives" :key="metric.label">
             <dt>{{ metric.label }}</dt><dd>{{ metric.value }}</dd>
           </div>

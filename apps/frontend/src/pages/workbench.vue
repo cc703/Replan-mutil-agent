@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { errorText, request } from '../api'
 import { actor, displayDate, labPath, pretty } from '../state'
 import type { Candidate, EventPayload, EventRecord, Job, Lab } from '../types'
+import Icon from '../components/icon.vue'
 import Confirmation from '../components/confirmation.vue'
 import EventForm from '../components/event-form.vue'
 import JobResult from '../components/job-result.vue'
@@ -91,49 +92,64 @@ function completed() {
 }
 </script>
 <template>
-  <h1>重规划工作台</h1>
+  <div class="page-head board-head">
+    <h1>重规划工作台</h1>
+    <RouterLink v-if="lab?.active_version_no" class="btn" to="/plan"><Icon name="plan"/>查看设备计划</RouterLink>
+  </div>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="pollingError" class="error" role="alert">{{ pollingError }}</p>
   <p v-if="notice" class="success" role="status">{{ notice }}</p>
   <p v-if="!lab && !pollingError" role="status">正在加载…</p>
   <template v-if="lab">
-    <section class="panel">
-      <h2>{{ lab.active_version_no ? '当前正式计划 · v' + lab.active_version_no : '初始计划' }}</h2>
-      <p v-if="!lab.active_version_no">先生成初始候选，经 L2 确认后提交为 v1。</p>
-      <div class="actions">
+    <section class="panel workbench-overview">
+      <div class="overview-stats" aria-label="工作台状态">
+        <div><span class="overview-icon"><Icon name="plan" :size="22"/></span>
+          <div><span>排程版本</span><h2>{{ lab.active_version_no ? '当前正式计划 · v' + lab.active_version_no : '初始计划' }}</h2></div>
+        </div>
+        <div><span class="overview-icon"><Icon name="timer" :size="22"/></span>
+          <div><span>待处理事件</span><strong>{{ lab.pending_event_count ?? '—' }}</strong></div>
+        </div>
+        <div><span class="overview-icon"><Icon name="pulse" :size="22"/></span>
+          <div><span>作业状态</span><strong>{{ inProgress ? '处理中' : lab.undecided_job_id ? '等待决策' : '空闲' }}</strong></div>
+        </div>
+      </div>
+      <div v-if="!lab.active_version_no || lab.pending_event_count" class="actions">
+        <span v-if="!lab.active_version_no" class="muted">先生成初始候选，经 L2 确认后提交为 v1。</span>
         <ElButton v-if="!lab.active_version_no" type="primary" :disabled="busy || inProgress || !!lab.undecided_job_id"
           @click="mutate('/plans/initial', {}, '初始作业已入队。')">生成初始计划</ElButton>
         <ElButton v-if="lab.active_version_no && lab.pending_event_count" :disabled="busy || inProgress || !!lab.undecided_job_id"
           @click="mutate('/jobs/retry', {}, '重规划作业已入队。')">重试待处理事件</ElButton>
-        <RouterLink v-if="lab.active_version_no" to="/plan">查看设备计划</RouterLink>
       </div>
-    </section>
-    <section v-if="lab.active_version_no" class="panel"><h2>注入事件</h2>
-      <EventForm :devices="devices" @preview="preview" />
     </section>
     <JobResult v-if="undecided" :key="undecided.job_id" :job="undecided"
       :current-version="lab.active_version_no" @commit="commit" @discard="discard" />
-    <section class="panel"><h2>作业队列</h2>
+    <section v-if="lab.active_version_no" class="panel">
+      <div class="section-heading"><h2>注入事件</h2><span class="count-pill">需要 L1 确认</span></div>
+      <EventForm :devices="devices" @preview="preview" />
+    </section>
+    <div class="workbench-logs">
+    <section class="panel"><div class="section-heading"><div><h2>作业队列</h2></div><span class="count-pill">{{ jobs.length }} 项作业</span></div>
       <p v-if="!jobs.length" class="muted">暂无作业。</p>
       <div v-else class="table-scroll"><table>
         <thead><tr><th>作业</th><th>基础版本</th><th>状态</th><th>事件数</th><th>错误</th></tr></thead>
         <tbody><tr v-for="job in jobs" :key="job.job_id">
           <td><details><summary>{{ job.kind === 'INITIAL' ? '初始求解' : '重规划' }}</summary>{{ job.job_id }}</details></td>
-          <td>v{{ job.base_version_no }}</td><td>{{ statusLabels[job.status] ?? job.status }}</td>
+          <td>v{{ job.base_version_no }}</td><td><span class="record-state">{{ statusLabels[job.status] ?? job.status }}</span></td>
           <td>{{ job.event_ids.length }}</td><td>{{ job.error ? pretty(job.error) : '—' }}</td>
         </tr></tbody>
       </table></div>
     </section>
-    <section class="panel"><h2>事件记录</h2>
+    <section class="panel"><div class="section-heading"><div><h2>事件记录</h2></div><span class="count-pill">{{ events.length }} 项事件</span></div>
       <p v-if="!events.length" class="muted">暂无事件。</p>
       <div v-else class="table-scroll"><table>
         <thead><tr><th>事件</th><th>状态</th><th>接收时间（北京时间）</th></tr></thead>
         <tbody><tr v-for="event in events" :key="event.event_id">
           <td><details><summary>{{ event.event.type === 'DEVICE_OUTAGE' ? '设备停机' : event.event.type === 'URGENT_INSERT' ? '插入急件' : '约束变更' }}</summary><pre>{{ pretty(event.event) }}</pre></details></td>
-          <td>{{ statusLabels[event.status] ?? event.status }}</td><td>{{ displayDate(event.created_at) }}</td>
+          <td><span class="record-state">{{ statusLabels[event.status] ?? event.status }}</span></td><td>{{ displayDate(event.created_at) }}</td>
         </tr></tbody>
       </table></div>
     </section>
+    </div>
   </template>
   <Confirmation ref="confirmation" @completed="completed" />
 </template>

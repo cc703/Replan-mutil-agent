@@ -5,6 +5,7 @@ import { actor, labPath, parseObject, pretty } from '../state'
 import type { AgentItem, AgentTurn, EventPayload } from '../types'
 import Confirmation from '../components/confirmation.vue'
 
+const props = defineProps<{ preview?: boolean }>()
 const scope = labPath()
 const text = ref('')
 const session = ref<string>()
@@ -19,7 +20,7 @@ const busy = ref(false)
 const error = ref('')
 async function send() {
   const message = text.value.trim()
-  if (!message || busy.value) return
+  if (props.preview || !message || busy.value) return
   if (!actor.value.trim()) {
     error.value = '请在顶部填写操作者。'
     return
@@ -48,7 +49,7 @@ function edit(item: AgentItem) {
   if (item.event) editing.value.add(item.item_id)
   else text.value = '请修订以下截止期提案，并重新预览。' + item.back_translation
 }
-function preview(item: AgentItem) {
+function previewItem(item: AgentItem) {
   activeItem.value = item.item_id
   error.value = ''
   try {
@@ -69,12 +70,21 @@ function completed() {
 }
 </script>
 <template>
-  <h1>调度对话</h1>
-  <p class="muted">描述设备停机、急件或截止期变更。请检查回译与待确认内容。</p>
+  <div class="page-head"><h1>调度对话</h1></div>
+  <section v-if="!history.length" class="panel chat-welcome">
+    <div><h2>有什么需要调整？</h2>
+      <p class="muted">描述设备停机、急件或截止期变化。登记前，请核对助手整理的变更内容。</p>
+      <div class="chat-examples" aria-label="示例需求">
+        <button type="button" @click="text = '我需要登记一次设备停机，请帮我确认需要哪些信息。'">登记设备停机 <span>↗</span></button>
+        <button type="button" @click="text = '我需要插入一个急件，请帮我确认需要哪些信息。'">插入急件 <span>↗</span></button>
+        <button type="button" @click="text = '我需要调整任务截止期，请帮我确认需要哪些信息。'">调整截止期 <span>↗</span></button>
+      </div>
+    </div><span class="instrument art-5 chat-art" aria-hidden="true"></span>
+  </section>
   <section v-for="(entry, index) in history" :key="index" class="panel">
-    <h2>对话回合 {{ index + 1 }}</h2>
-    <p><strong>你</strong> · {{ entry.text }}</p>
-    <p><strong>调度助手</strong> · {{ entry.turn.assistant_message }}</p>
+    <div class="section-kicker">对话回合 {{ index + 1 }}</div>
+    <div class="chat-message chat-message-user"><strong>你</strong><p>{{ entry.text }}</p></div>
+    <div class="chat-message chat-message-assistant"><strong>调度助手</strong><p>{{ entry.turn.assistant_message }}</p></div>
     <div v-if="entry.turn.clarifications?.length" class="notice">
       <h3>需要澄清</h3>
       <ul><li v-for="(question, questionIndex) in entry.turn.clarifications" :key="questionIndex">{{ pretty(question) }}</li></ul>
@@ -90,15 +100,15 @@ function completed() {
       <p v-if="handled.has(item.item_id)" class="success">已登记</p>
       <div v-else class="actions spaced">
         <ElButton @click="edit(item)">{{ item.event ? '编辑事件字段' : '通过对话修订截止期' }}</ElButton>
-        <ElButton type="primary" @click="preview(item)">预览并确认（L1）</ElButton>
+        <ElButton type="primary" @click="previewItem(item)">预览并确认（L1）</ElButton>
       </div>
     </fieldset>
   </section>
   <p v-if="error" class="error" role="alert">{{ error }}</p>
   <p v-if="success" class="success" role="status">{{ success }}</p>
-  <form class="panel" @submit.prevent="send">
-    <label>调度需求或澄清回复 <textarea v-model="text" rows="4" required></textarea></label>
-    <p><ElButton type="primary" native-type="submit" :loading="busy">发送</ElButton></p>
+  <form class="panel chat-compose" @submit.prevent="send">
+    <label>调度需求或澄清回复 <textarea v-model="text" rows="4" placeholder="输入你的调度需求或澄清回复…" required></textarea></label>
+    <div class="send-row"><span class="muted">{{ preview ? '只读示例，可尝试填写，切换实验室后才能发送。' : '事件登记需要 L1 确认' }}</span><ElButton type="primary" native-type="submit" :loading="busy" :disabled="preview || !text.trim()">发送</ElButton></div>
   </form>
   <Confirmation ref="confirmation" @completed="completed" />
 </template>

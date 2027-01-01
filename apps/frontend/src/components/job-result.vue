@@ -18,8 +18,8 @@ const selected = computed(() => candidates.value.find(row => row.candidate_id ==
 const changes = computed(() => changesOf(selected.value?.diff))
 </script>
 <template>
-  <section class="panel">
-    <h2>未决重规划结果</h2>
+  <section class="panel job-result">
+    <div class="section-kicker">需要决策</div><h2>未决重规划结果</h2>
     <p>基础版本 v{{ job.base_version_no }} · {{ job.event_ids.length }} 项事件</p>
     <p class="notice">此结果会阻塞下一批作业。提交候选或明确放弃后，队列才能继续。</p>
     <template v-if="job.result_status === 'TIMEOUT'">

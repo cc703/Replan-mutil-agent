@@ -1,0 +1,24 @@
+.live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted); font-size: 12px; margin: 16px 0; }
+.live-bar .chart-tools { margin-left: auto; }
+.live-hint { font-size: 12px; margin-bottom: 0; }
+.live-key { color: var(--muted); font-size: 12px; margin: 15px 0; }
+.timeline .vis-timeline { border: 1px solid var(--line); border-radius: 10px; font-size: 13px; }
+.timeline .vis-labelset .vis-label .vis-inner { padding: 15px; max-width: min(27vw,220px); white-space: normal; overflow-wrap: anywhere; color: var(--ink); }
+.timeline .vis-panel, .timeline .vis-labelset .vis-label, .timeline .vis-foreground .vis-group { border-color: var(--line); }
+.timeline .vis-time-axis .vis-grid.vis-minor { border-color: #ecf0f6; }
+.timeline .vis-time-axis .vis-grid.vis-major { border-color: var(--line); }
+.timeline .vis-panel.vis-top { background: #f7f9fd; }
+.timeline .vis-time-axis .vis-text { font-size: 12px; color: #63718a; padding: 4px 7px; }
+.timeline .vis-item.vis-range { background: var(--item-bg); color: var(--item-fg); border: 0; border-left: 3px solid var(--color); border-radius: 6px; cursor: pointer; }
+.timeline .vis-item.vis-selected { box-shadow: inset 0 0 0 1px var(--color); }
+.timeline .vis-item.vis-range .vis-item-content { padding: 7px 10px; }
+.timeline .vis-item.vis-background .vis-item-content { padding: 0 6px; line-height: 14px; }
+.timeline .vis-item.vis-background { background: repeating-linear-gradient(-45deg, var(--item-bg) 0 4px, transparent 4px 8px); color: var(--item-fg); font-size: 12px; }
+:is(.timeline,.live-key) .task { --color: #4272ff; --item-bg: #e2edff; --item-fg: #244fc7; }
+:is(.timeline,.live-key) .new { --color: #1da781; --item-bg: #dcf8ee; --item-fg: #0a7356; }
+:is(.timeline,.live-key) .old { --color: #8493a8; --item-bg: #e9edf4; --item-fg: #52657c; }
+:is(.timeline,.live-key) .late { --color: #de7c2b; --item-bg: #ffedd5; --item-fg: #934507; }
+:is(.timeline,.live-key) .closed { --color: #a7b2c6; --item-bg: #eef1f6; --item-fg: #76829a; }
+:is(.timeline,.live-key) .maint { --color: #f3bf45; --item-bg: #fff2d3; --item-fg: #966610; }
+:is(.timeline,.live-key) .fault { --color: #ef6468; --item-bg: #ffe3e5; --item-fg: #b43136; }
+:is(.timeline,.live-key) .running { --color: #8776dc; --item-bg: #e9e5ff; --item-fg: #664bb9; }
