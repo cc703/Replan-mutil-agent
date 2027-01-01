@@ -1,5 +1,25 @@
 # 项目进度
 
+## 2027-01-01 代码同步
+
+已用 cc703 推送至 [集成分支](https://github.com/cc703/Replan-mutil-agent/tree/codex/p0-governance)，提交作者为 chm。代码推送后通过 `git ls-remote` 核对远端与本地均为 `6e4fc19b5f0effa7ebdc9c64dc40bc98e695f6ff`。未修改 main。
+
+| 提交 | 本轮修改 | 验证与边界 |
+| --- | --- | --- |
+| [9e64fdf](https://github.com/cc703/Replan-mutil-agent/commit/9e64fdf98229aa97ec303d6e6f2a45ea4363e973) | 统一八个页面，增加只读排程回放、筛选和窄屏详情 | 单元测试 15 项、浏览器测试 4 项及构建通过，真实数据库联调尚未覆盖 |
+| [4c6dcee](https://github.com/cc703/Replan-mutil-agent/commit/4c6dcee6c10a47135ba5a7f34f79ee4ff9fb57c1) | 修复已完成任务的延期重试，给历史计划绑定生成指纹 | 810 组物理一致性核对通过，旧方案完整方法回归仍待完成 |
+| [6e4fc19](https://github.com/cc703/Replan-mutil-agent/commit/6e4fc19b5f0effa7ebdc9c64dc40bc98e695f6ff) | 增加分片与续作审计、输入冻结和三次对照入口 | 读取抽验 108 组通过，正式对照尚未启动 |
+
+## 实验与工作台进展
+
+2027-01-01 [受控校准续作](../work-packages/research-continuation.md)在北京时间 16 时 37 分已有 594/810 个组合的分片审计记录。小、中规模已逐片完成，大规模还有 216 个组合待审计。489 个初排认证通过，96 个有不可行证明，9 个因供体不可用而未构造。933 个事件有独立恢复见证。[分片明细及恢复条件](../agents/handoffs/research-continuation-efficiency.md)保留各类缺口。现有批次启动于读取流程返工之前，待完整重审与成本核对，正式三次方法对照尚未运行。
+
+独立复审覆盖[来源与续作绑定](../agents/handoffs/research-continuation-matrix-review.md)及[正式方法准入](../agents/handoffs/research-continuation-method-review.md)。返工版读取抽验 108 个组合通过。统一检查 1409 项通过、1 项因 Windows 无符号链接权限跳过，Ruff 检查与格式、351 个文件的 mypy 均通过。[历史构造基线](../agents/handoffs/research-continuation-legacy.md)的 810 项物理比对单独存档。[P9 隔离恢复](../agents/handoffs/research-continuation-p9-recovery.md)仍需返工。同步范围限工程代码、测试和交接文档，运行归档、原始对话及 P9 恢复副本留在本机。
+
+同日复验当前工作台，15 项前端单元测试、4 项 Playwright 模拟接口测试及生产构建通过。时间轴依赖分块 624.04 kB，保留 Vite 体积提示。本次未连接数据库。
+
+2026-12-30 [工作台界面与只读演示](../work-packages/workbench-visual.md) 本地完成，前端测试和独立复核通过。当时未连接真实数据库，提交与同步归入 2027-01-01 的交付。离线回放与静态对比仅供展示，P8 研究进度不变。
+
 2026-12-07 S1/S2 离线方法小样本通过独立 G3。54 个初排与 162 个停用登记行中，49 个有可读初排实例，119 个有恢复见证。归档 455 个有效方法结果（含复用的 49 个 CP-SAT 初排），0 待执行。独立复算 990 条配对分母，统一检查 1311 passed，1 个既有 Windows 用例跳过。[工作包](../work-packages/p8-calibration-methods.md)
 
 2026-12-07 正式重复运行机制已通过独立复审，15 次离线试跑验证输入冻结、方法失败分母、配对与方差。校准方法对照已冻结 54 格以及 119 个具备恢复见证的事件输入。S2 远端提交 3c04da0 已核验。[三次重复工作包](../work-packages/p8-formal-repeats.md)

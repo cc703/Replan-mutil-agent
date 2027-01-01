@@ -1,5 +1,11 @@
 # 角色索引
 
+2027-01-01 [研究续作](../work-packages/research-continuation.md)由 root 集成及运行。Claude 不可用，沿用临时规划例外。主计划、历史缺陷返工和提速增量分别见 [v001](prompts/research-continuation-temp.v001.md)、[历史返工](prompts/research-baselines-rework-temp.v001.md)、[提速](prompts/research-continuation-efficiency-temp.v001.md)。临时规划使用 gpt-6-astra/high，专项使用 gpt-6.1-terra/high，均为 fork_turns=none。
+
+- legacyproducer、legacyconsumer、idfix 等负责历史基线及其修复。[历史包范围](handoffs/research-continuation-legacy.md)与受控校准分别留档。
+- matrix、matrixaudit、auditfinish、audittypes 和 batch 等负责生成、审计、测试与共享来源。efficiency 提供增量规划。matrixgate 按原 G3 提示复核来源、扩展片和祖先绑定，见[审查记录](handoffs/research-continuation-matrix-review.md)。
+- close_methods 负责补全冻结及审计入口、修正跨进程集合顺序。methodgate 独立检查 D 工程准入，见[原结论与复审](handoffs/research-continuation-method-review.md)。未启动 D 研究分片。P9 复原与独立审查另见[交接](handoffs/research-continuation-p9-recovery.md)。
+
 P8 校准方法包由 /root/methods_impl 实施输入冻结与审计，/root/methods_run_impl 实施执行与报告，/root/methods_review 独立 G3 ACCEPT。专项实际配置为 gpt-6.1-terra/high/fork_turns=none。[工作包](../work-packages/p8-calibration-methods.md)
 
 S2 实施补充由 /root/s2_audit_impl 负责归档重放。唯一独立审查 /root/s2_review 完成预算前缀修复复验并给出 ACCEPT，均以 gpt-6.1-terra/high/fork_turns=none 派发。[复审记录](handoffs/p8-calibration-s2-review.md)
